@@ -39,3 +39,11 @@ Data sources and usage rules are listed by [Transitous](https://transitous.org/a
 ## Licence
 
 The project uses the MIT License. See [LICENSE](LICENSE).
+
+## Enable the Transitous fallback
+
+After publishing the source of your deployment under an open-source licence, set the Worker variable `TRANSITOUS_CONTACT` to an application contact URL or email address. An example contact URL is the project's public repository. Use this fallback only for light, non-commercial traffic under the [Transitous usage policy](https://transitous.org/api/).
+
+When TravelTime reports unavailable timetables (error code 15), or when no TravelTime credentials are configured, the Worker can make one Transitous plan request for each requested direction. It sends a public airport reference point, Burntwood Library and the search time. UK transfer results show attribution to [Transitous data sources](https://transitous.org/sources/) and [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Transitous fares are left unknown. Routes with an unmeasured walk or a walk above the selected limit stay out of automatic ranking.
+
+The fallback is opt-in. Use a protected Worker for private use. See the [Transitous privacy policy](https://transitous.org/privacy/) for request logging.

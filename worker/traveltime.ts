@@ -1,8 +1,9 @@
 import type { WalkLimit } from '../src/model';
+import { transitousRoutes } from './transitous';
 import { Temporal } from '@js-temporal/polyfill';
 import { isUkTransitAirport, londonTime, manTerminalWalkMetres, stationTransfer, ukTransitAirports, type UkTransitAirport, type UkRoute, type UkRouteOption, type UkRouteResult } from '../src/uk-transfer';
 
-export type TravelTimeEnv = { TRAVELTIME_APP_ID?: string; TRAVELTIME_API_KEY?: string };
+export type TravelTimeEnv = { TRAVELTIME_APP_ID?: string; TRAVELTIME_API_KEY?: string; TRANSITOUS_CONTACT?: string };
 const library = { id: 'library', coords: { lat: 52.68131, lng: -1.9334 } };
 function airportLocation(airport: UkTransitAirport, id: string) {
   const { lat, lng } = ukTransitAirports[airport];
@@ -85,7 +86,25 @@ export async function searchUkRoutes(input: unknown, env: TravelTimeEnv, fetcher
   } catch {
     return json({ error: 'invalid_search' }, 400);
   }
-  if (!env.TRAVELTIME_APP_ID || !env.TRAVELTIME_API_KEY) return json({ error: 'unavailable' }, 503);
+  const contact = env.TRANSITOUS_CONTACT?.trim();
+  async function fallback(contact: string) {
+    const data: UkRouteResult = { source: 'Transitous' };
+    const queries = [
+      { direction: 'outbound', airport, time: departure },
+      { direction: 'return', airport: returnAirport, time: arrival },
+    ] as const;
+    const results = await Promise.allSettled(queries.map(query => query.time
+      ? transitousRoutes(query.airport, query.time, query.direction === 'outbound', walk, walkLimit, contact, fetcher)
+      : null));
+    for (const [index, result] of results.entries()) {
+      if (result.status === 'fulfilled' && result.value !== null) data[queries[index].direction] = result.value;
+      if (result.status === 'rejected') data.incomplete = true;
+    }
+    return data.outbound || data.return ? json(data) : json({ error: 'transitous_unavailable' }, 502);
+  }
+  if (!env.TRAVELTIME_APP_ID || !env.TRAVELTIME_API_KEY) {
+    return contact ? fallback(contact) : json({ error: 'unavailable' }, 503);
+  }
 
   const returnId = airport === returnAirport ? 'station' : 'return-station';
   const locations = [airportLocation(airport, 'station'), library];
@@ -114,7 +133,7 @@ export async function searchUkRoutes(input: unknown, env: TravelTimeEnv, fetcher
   if (response.status === 429) return json({ error: 'upstream_rate_limit' }, 429);
   if (response.status === 422) {
     const details = await response.json().catch(() => null) as { error_code?: unknown } | null;
-    if (details?.error_code === 15) return json({ error: 'traveltime_timetable_unavailable', upstreamStatus: 422 }, 502);
+    if (details?.error_code === 15) return contact ? fallback(contact) : json({ error: 'traveltime_timetable_unavailable', upstreamStatus: 422 }, 502);
   }
   if (!response.ok) return json({ error: 'upstream_error', upstreamStatus: response.status }, 502);
 

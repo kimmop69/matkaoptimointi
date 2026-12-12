@@ -1,3 +1,4 @@
+import { TransitousAttribution } from './transitous-attribution';
 import type { FlightTraveller } from './work-transfer-settings';
 import type { OriginAccess } from './origin-transfer';
 import { useEffect, useRef, useState } from 'react';
@@ -126,6 +127,7 @@ export function FlightChainComparison({ offers, originAccess, sharedSearch, adul
       target="_blank" rel="noreferrer">MAN</a> · <a href="https://uk-transfer.com/burntwood/birmingham-airport/"
       target="_blank" rel="noreferrer">BHX</a> · <a href="https://uk-transfer.com/burntwood/east-midlands-airport/"
       target="_blank" rel="noreferrer">EMA</a></p>}
+    {ranked.some(result => result.ukSource === 'Transitous') && <TransitousAttribution />}
     {ranked.map(({ offer, originAirport, airports, chain, alternatives, unavailable, partial, missingOriginAccess, ukTimetableUnavailable }, index) => <article className="route" key={index}>
       <strong>{originAirport} · {airports.outboundAirport}/{airports.returnAirport} · {offer.outbound.numbers.join(', ')} / {offer.inbound.numbers.join(', ')}</strong>
       {[airports.outboundAirport, airports.returnAirport].some(code => code === 'LHR' || code === 'LGW') &&

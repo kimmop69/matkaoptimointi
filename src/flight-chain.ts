@@ -54,7 +54,7 @@ type Chain = { minutes: number; known: number | null; lost: number | null; ukFar
   changes: number | null; totalWalk: number | null; longestWalk: number | null };
 
 export type FlightChain = {
-  offer: FlightOffer; originAirport: OriginAirport; airports: AirportPair; chain: Chain | null; alternatives?: Chain[]; unavailable: boolean; partial?: boolean; missingOriginAccess?: boolean; ukTimetableUnavailable?: boolean;
+  offer: FlightOffer; originAirport: OriginAirport; airports: AirportPair; chain: Chain | null; alternatives?: Chain[]; unavailable: boolean; partial?: boolean; missingOriginAccess?: boolean; ukTimetableUnavailable?: boolean; ukSource?: 'Transitous';
 };
 
 function ukTaxi(airport: BurntwoodAirport, flightTime: string, margin: number, outbound: boolean, size: number): UkLeg | null {
@@ -154,7 +154,7 @@ export async function compareFlightChains(offers: (FlightOffer & Partial<Record<
         needDrive ? recover(lookup<DrivingEstimate>('/api/hsl/driving', backQuery)) : null,
         regional && settings.travellers ? regionalTravellerPairs(settings.travellers, regionalLookup) : [],
       ]);
-      const partial = ((originAirport === 'HEL' || regional) && sharedAllowed && (!outHsl || !backHsl)) || !uk || Boolean(needDrive && (!driveOut || !driveBack));
+      const partial = ((originAirport === 'HEL' || regional) && sharedAllowed && (!outHsl || !backHsl)) || !uk || uk.incomplete === true || Boolean(needDrive && (!driveOut || !driveBack));
       function finnishLegs(hsl: HslResult | null, outbound: boolean): FinnishLeg[] {
         if (!sharedAllowed) return [];
         if (originAirport !== 'HEL') {
@@ -259,7 +259,7 @@ export async function compareFlightChains(offers: (FlightOffer & Partial<Record<
         !best || candidate.stayMinutes > best.stayMinutes ? candidate : best, undefined);
       const alternatives = [...new Set([ranked.fastest, ranked.balance, longestStay, ...modes.values()])]
         .filter((candidate): candidate is NonNullable<typeof chain> => candidate !== undefined && candidate !== chain);
-      results.push({ offer, originAirport, airports, chain, alternatives, unavailable: !chain && partial, partial, missingOriginAccess, ...(ukTimetableUnavailable ? { ukTimetableUnavailable } : {}) });
+      results.push({ offer, originAirport, airports, chain, alternatives, unavailable: !chain && partial, partial, missingOriginAccess, ...(uk?.source ? { ukSource: uk.source } : {}), ...(ukTimetableUnavailable ? { ukTimetableUnavailable } : {}) });
     } catch {
       signal.throwIfAborted();
       results.push({ offer, originAirport, airports, chain: null, unavailable: true });

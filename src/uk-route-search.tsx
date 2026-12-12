@@ -1,3 +1,4 @@
+import { TransitousAttribution } from './transitous-attribution';
 import { useEffect, useRef, useState } from 'react';
 import type { ApiError, WalkLimit } from './model';
 import type { UkRoute, UkRouteResult, UkTransitAirport } from './uk-transfer';
@@ -9,6 +10,8 @@ const fi = {
   upstream_rate_limit: 'TravelTimen käyttöraja tuli vastaan. Yritä myöhemmin.',
   invalid_search: 'Tarkista hakuajat ja terminaalikävelyn varaus (0–180 min).',
   upstream_error: 'TravelTime-haku epäonnistui.',
+  transitous_unavailable: 'Yhteys Transitousin aikatauluihin epäonnistui.',
+  incomplete: 'Osa liityntätiedoista jäi saamatta.',
   traveltime_timetable_unavailable: 'TravelTimella ei ole joukkoliikenteen aikatauluja valitulle ajalle.',
   traveltime_auth: 'TravelTime hylkäsi tunnukset tai sovelluksen käyttöoikeuden.',
   traveltime_connection: 'Worker ei saanut yhteyttä TravelTimeen.',
@@ -31,6 +34,8 @@ const en: typeof fi = {
   upstream_rate_limit: 'TravelTime’s rate limit was reached. Try again later.',
   invalid_search: 'Check the search times and terminal walking allowance (0–180 min).',
   upstream_error: 'TravelTime search failed.',
+  transitous_unavailable: 'Could not retrieve timetables from Transitous.',
+  incomplete: 'Some transfer data was unavailable.',
   traveltime_timetable_unavailable: 'TravelTime has no public transport timetable data for the requested time.',
   traveltime_auth: 'TravelTime rejected the credentials or application permissions.',
   traveltime_connection: 'The Worker could not connect to TravelTime.',
@@ -47,7 +52,7 @@ const en: typeof fi = {
   apply: 'Use this route in the comparison', applied: 'Route times copied to the comparison.',
 };
 
-type SearchError = ApiError | 'traveltime_timetable_unavailable' | 'traveltime_auth' | 'traveltime_connection' | 'traveltime_response';
+type SearchError = ApiError | 'transitous_unavailable' | 'traveltime_timetable_unavailable' | 'traveltime_auth' | 'traveltime_connection' | 'traveltime_response';
 type Direction = 'outbound' | 'return';
 type Props = {
   airport: UkTransitAirport; returnAirport: UkTransitAirport; walkLimit: WalkLimit;
@@ -101,11 +106,13 @@ export function UkRouteSearch({ airport, returnAirport, walkLimit, language, out
     <button className="transfer-run" type="button" disabled={!ready || pending} onClick={run}>{pending ? words.loading : words.search}</button>
     {!ready && <p className="note">{words.setup}</p>}
     {current?.error && <p className="error" role="status">{words[current.error] || words.upstream_error}{current.upstreamStatus && ` (HTTP ${current.upstreamStatus})`}</p>}
+    {current?.data?.incomplete && <p role="status">{words.incomplete}</p>}
+    {current?.data?.source === 'Transitous' && <TransitousAttribution />}
     {(['outbound', 'return'] as const).map(direction => {
       const result = current?.data?.[direction];
       if (!result) return null;
       return <div key={direction} className="transfer-quote">
-        <h4>{words[direction]} · TravelTime</h4>
+        <h4>{words[direction]} · {current?.data?.source ?? 'TravelTime'}</h4>
         {result.length === 0 && <p role="status">{words.empty}</p>}
         {result.length > 0 && !result.some(({ route }) => route.walking === 'within_reported_limit') &&
           <p role="status" className="note">{words.noSuitable}</p>}
