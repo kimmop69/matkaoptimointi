@@ -1,0 +1,41 @@
+# Matkaoptimointi / Travel Optimiser
+
+A bilingual door-to-door travel comparison prototype using React, TypeScript and Cloudflare Workers. The demonstration uses public locations in Finland and the UK. Prices can be incomplete. The application does not sell tickets.
+
+## Run locally
+
+Use Node.js 24 or newer.
+
+```sh
+npm ci
+npm test
+npm run dev
+```
+
+Open the URL printed by Wrangler. The included Worker configuration disables public Worker and preview URLs. Import `travel-profile.example.json` to see the profile format. Its addresses and work costs are fictional.
+
+## Configure providers
+
+Set provider credentials on the server. Use a local `.dev.vars` file for development or Worker secrets for a hosted instance.
+
+| Feature | Configuration |
+| --- | --- |
+| Finnish address and transport searches | `DIGITRANSIT_API_KEY` |
+| Flight search | `IGNAV_API_KEY`, `IGNAV_FREE_REQUEST_LIMIT` and your own D1 binding named `DB` |
+| UK timetable search | `TRAVELTIME_APP_ID` and `TRAVELTIME_API_KEY` |
+
+For flights, add your own D1 database to the Wrangler configuration. The flight search creates its usage table on first use and counts attempts against the configured cap. Set the cap to your available allowance. Use Cloudflare Access to restrict an installation that uses your credentials.
+
+## Transitous prototype
+
+The optional script queries public test points at Manchester Airport and Burntwood Library. It is separate from the Worker. Set `TRANSITOUS_CONTACT` to an email address or website for the application, as required by the service.
+
+```sh
+node scripts/probe-uk-transitous.mjs 2027-01-18T11:25:00Z 2027-01-24T06:50:00Z 750
+```
+
+Data sources and usage rules are listed by [Transitous](https://transitous.org/api/) and on its [sources page](https://transitous.org/sources/). Walking data uses [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Provider data and services are subject to their own terms.
+
+## Licence
+
+The project uses the MIT License. See [LICENSE](LICENSE).

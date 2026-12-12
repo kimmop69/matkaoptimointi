@@ -1,0 +1,21 @@
+{
+  "homeAddress": "Esimerkkikatu 1, Helsinki",
+  "adults": [
+    {
+      "workplace": "Mallikuja 2, Helsinki",
+      "remote": false,
+      "dayPrice": 120
+    },
+    {
+      "workplace": "",
+      "remote": true,
+      "dayPrice": 180
+    }
+  ],
+  "childAges": [
+    4
+  ],
+  "workStart": "09:00",
+  "workEnd": "17:00",
+  "airportBuffer": 120
+}
