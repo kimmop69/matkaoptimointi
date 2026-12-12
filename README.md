@@ -47,3 +47,9 @@ After publishing the source of your deployment under an open-source licence, set
 When TravelTime reports unavailable timetables (error code 15), or when no TravelTime credentials are configured, the Worker can make one Transitous plan request for each requested direction. It sends a public airport reference point, Burntwood Library and the search time. UK transfer results show attribution to [Transitous data sources](https://transitous.org/sources/) and [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Transitous fares are left unknown. Routes with an unmeasured walk or a walk above the selected limit stay out of automatic ranking.
 
 The fallback is opt-in. Use a protected Worker for private use. See the [Transitous privacy policy](https://transitous.org/privacy/) for request logging.
+
+### UK transfer and flight diagnostics
+
+In the March 2027 Manchester–Burntwood pilot, some station transfers returned a zero distance with a positive duration, including between distinct platforms. Transitous routed and detailed transfer options did not supply the missing distances for that return search. The experimental fare response did not contain usable fare products. The comparison retains an unknown walking distance and distinguishes it from exceeding the selected limit.
+
+When Ignav search fails, the flight form shows the Worker's error stage or provider HTTP status when available. It does not show the provider response body. A Cloudflare preview check for HEL–MAN on 5–14 March 2027 subsequently returned HTTP 200 and flight offers. The cause of the earlier failed requests was not reproduced.

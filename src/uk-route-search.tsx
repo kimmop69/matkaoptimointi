@@ -17,7 +17,8 @@ const fi = {
   traveltime_connection: 'Worker ei saanut yhteyttä TravelTimeen.',
   traveltime_response: 'Sovellus ei pystynyt käsittelemään TravelTimen vastausta.',
   empty: 'Yhteyttä ei löytynyt annetulla ajalla.',
-  noSuitable: 'Yksikään löytyneistä reiteistä ei täyttänyt kävelyrajaa ilmoitetuilla tiedoilla.',
+  noSuitable: 'Kaikki löytyneet reitit ylittävät kävelyrajan.',
+  walkUnverified: 'Kävelyrajan täyttymistä ei voitu varmistaa. Osalta vaihdoista puuttuu kävelymatka.',
   over_limit: 'Reitti ylittää valitun kävelyrajan.',
   quote: 'Koko seurueen hinta (€ tai £)',
   effort: 'Vaihtoja', totalWalk: 'Kävelyä yhteensä',
@@ -41,7 +42,8 @@ const en: typeof fi = {
   traveltime_connection: 'The Worker could not connect to TravelTime.',
   traveltime_response: 'The app could not process the TravelTime response.',
   empty: 'No connection was found for the requested time.',
-  noSuitable: 'None of the routes found met the walking limit on the available information.',
+  noSuitable: 'All routes found exceed the walking limit.',
+  walkUnverified: 'The walking limit could not be verified. Walking distances are missing for some transfers.',
   over_limit: 'This route exceeds the selected walking limit.',
   quote: 'Fare for the whole party (€ or £)',
   effort: 'Changes', totalWalk: 'Total walking',
@@ -115,7 +117,7 @@ export function UkRouteSearch({ airport, returnAirport, walkLimit, language, out
         <h4>{words[direction]} · {current?.data?.source ?? 'TravelTime'}</h4>
         {result.length === 0 && <p role="status">{words.empty}</p>}
         {result.length > 0 && !result.some(({ route }) => route.walking === 'within_reported_limit') &&
-          <p role="status" className="note">{words.noSuitable}</p>}
+          <p role="status" className="note">{result.some(({ route }) => route.walking === 'unknown') ? words.walkUnverified : words.noSuitable}</p>}
         {result.map(({ route, singleFareGbp }) => <article className="route" key={ukRouteId(direction, route)}>
           <p>{time.format(new Date(route.stationDeparture))} – {time.format(new Date(route.stationArrival))}</p>
           {route.journeyParts.length > 0 && <ul lang="en-GB">{route.journeyParts.map((part, index) => <li key={index}>{part}</li>)}</ul>}

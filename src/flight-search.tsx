@@ -35,6 +35,19 @@ const en: typeof fi = {
 };
 
 type FlightError = 'invalid_search' | 'flights_unavailable' | 'flights_quota' | 'flights_upstream';
+
+function flightDiagnostic(diagnostic: unknown, fi: boolean): string {
+  if (!diagnostic || typeof diagnostic !== 'object') return '';
+  const { stage, upstreamStatus } = diagnostic as { stage?: unknown; upstreamStatus?: unknown };
+  if (stage === 'provider' && typeof upstreamStatus === 'number' && Number.isInteger(upstreamStatus) &&
+      upstreamStatus >= 100 && upstreamStatus <= 599) return `Ignav HTTP ${upstreamStatus}`;
+  if (stage === 'database') return fi ? 'Käyttölaskurin virhe' : 'Usage counter error';
+  if (stage === 'connection') return fi ? 'Yhteysvirhe' : 'Connection error';
+  if (stage === 'timeout') return fi ? 'Haku aikakatkaistiin' : 'Search timed out';
+  if (stage === 'response') return fi ? 'Vastauksen käsittelyvirhe' : 'Response processing error';
+  return '';
+}
+
 type Props = {
   sharedSearch: SharedSearch; walkLimit: WalkLimit; before: number | null; after: number | null; paymentRate: number | null;
   deadlines: ReturnType<typeof journeyDeadlines>; destinationDate: string;
@@ -108,9 +121,10 @@ export function FlightSearch({ sharedSearch, walkLimit, before, after, paymentRa
             const data = await response.json() as FlightResult;
             offers.push(...data.offers.slice(0, 12).map(offer => ({ ...offer, ...pair, observedAt: data.observedAt })));
           } else {
-            const { error: code } = await response.json() as { error?: FlightError };
+            const { error: code, diagnostic } = await response.json() as { error?: FlightError; diagnostic?: unknown };
             const reason = code === 'invalid_search' || code === 'flights_unavailable' || code === 'flights_quota' ? code : 'flights_upstream';
-            errors.push(`${pair.originAirport} · ${pair.outboundAirport}/${pair.returnAirport} · ${words[reason]}`);
+            const detail = reason === 'flights_upstream' ? flightDiagnostic(diagnostic, fiLanguage) : '';
+            errors.push(`${pair.originAirport} · ${pair.outboundAirport}/${pair.returnAirport} · ${words[reason]}${detail ? ` (${detail})` : ''}`);
             if (reason !== 'flights_upstream') break;
           }
         } catch {
